@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Tijorat Savdo Tahlili | OOP Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <h2>Analitika</h2>
+            </div>
+            <nav>
+                <ul id="nav-menu">
+                    <li class="active" data-tab="asosiy"><a href="#">📊 Asosiy panel</a></li>
+                    <li data-tab="hisobotlar"><a href="#">📈 Hisobotlar</a></li>
+                    <li data-tab="mahsulotlar"><a href="#">📦 Mahsulotlar</a></li>
+                    <li data-tab="sozlamalar"><a href="#">⚙️ Sozlamalar</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <p>OOP asosida yozilgan<br>loyixa ishi.</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header>
+                <div>
+                    <h1 class="page-title">Savdo tahlili paneli</h1>
+                    <p class="subtitle">E-tijorat tizimi uchun OOP asosida yozilgan statistika platformasi.</p>
+                </div>
+                <div class="header-actions">
+                    <select id="month-filter" class="form-select">
+                        <option value="all">Barcha oylar</option>
+                        <option value="0">Yanvar</option>
+                        <option value="1">Fevral</option>
+                        <option value="2">Mart</option>
+                        <option value="3">Aprel</option>
+                        <option value="4">May</option>
+                        <option value="5">Iyun</option>
+                        <option value="6">Iyul</option>
+                        <option value="7">Avgust</option>
+                        <option value="8">Sentabr</option>
+                        <option value="9">Oktabr</option>
+                        <option value="10">Noyabr</option>
+                        <option value="11">Dekabr</option>
+                    </select>
+                    <button id="refresh-btn" class="btn-primary">↻ Yangilash</button>
+                    <div class="profile-pic">U</div>
+                </div>
+            </header>
+
+            <!-- Metrics Cards -->
+            <section id="metrics-section" class="metrics-grid">
+                <div class="metric-card glass-panel fade-in" style="animation-delay: 0.1s;">
+                    <div class="metric-icon revenue-icon">💰</div>
+                    <div class="metric-info">
+                        <h3>Jami tushum</h3>
+                        <p id="total-revenue">$0</p>
+                    </div>
+                </div>
+                <div class="metric-card glass-panel fade-in" style="animation-delay: 0.2s;">
+                    <div class="metric-icon sales-icon">🛍️</div>
+                    <div class="metric-info">
+                        <h3>Jami savdolar soni</h3>
+                        <p id="total-sales">0</p>
+                    </div>
+                </div>
+                <div class="metric-card glass-panel fade-in" style="animation-delay: 0.3s;">
+                    <div class="metric-icon item-icon">📦</div>
+                    <div class="metric-info">
+                        <h3>Sotilgan mahsulotlar</h3>
+                        <p id="total-items">0</p>
+                    </div>
+                </div>
+                <div class="metric-card glass-panel fade-in" style="animation-delay: 0.4s;">
+                    <div class="metric-icon avg-icon">📊</div>
+                    <div class="metric-info">
+                        <h3>O'rtacha chek</h3>
+                        <p id="average-order">$0</p>
+                    </div>
+                </div>
+                <div class="metric-card glass-panel fade-in" style="animation-delay: 0.5s;">
+                    <div class="metric-icon" style="color: var(--accent-secondary); font-size: 1.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 12px; display: flex; align-items: center; justify-content: center; width: 50px; height: 50px;">📅</div>
+                    <div class="metric-info">
+                        <h3>1 yillik savdo hajmi</h3>
+                        <p id="yearly-items">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section id="charts-section" class="charts-grid fade-in" style="animation-delay: 0.5s;">
+                <div class="chart-container glass-panel">
+                    <h3>Oylik Tushum Dinamikasi</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container glass-panel">
+                    <h3>Mavsumiy Savdo Ulushi</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="seasonalChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container glass-panel">
+                    <h3>Kategoriyalar Bo'yicha Tahlil</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Table Section -->
+            <section id="table-section" class="table-section fade-in" style="animation-delay: 0.6s;">
+                
+                <div class="glass-panel" style="margin-bottom: 2rem;">
+                    <h3>Yangi Savdo Qo'shish</h3>
+                    <form id="add-sale-form" class="add-form">
+                        <div class="form-group">
+                            <label>Mahsulot nomi</label>
+                            <input type="text" id="new-name" required placeholder="Masalan: Noutbuk Pro X">
+                        </div>
+                        <div class="form-group">
+                            <label>Kategoriya</label>
+                            <select id="new-category" class="form-select" required>
+                                <option value="Elektronika">Elektronika</option>
+                                <option value="Kiyim">Kiyim</option>
+                                <option value="Aksessuar">Aksessuar</option>
+                                <option value="Boshqa">Boshqa</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Narxi ($)</label>
+                            <input type="number" id="new-price" required min="1" placeholder="1200">
+                        </div>
+                        <div class="form-group">
+                            <label>Miqdor (dona)</label>
+                            <input type="number" id="new-qty" required min="1" value="1">
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn-primary" style="width: 100%;">+ Qo'shish</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-panel">
+                    <h3>Top Sotilgan Mahsulotlar</h3>
+                    <div class="table-responsive">
+                    <table id="top-products-table">
+                        <thead>
+                            <tr>
+                                <th>Mahsulot nomi</th>
+                                <th>Sotilgan miqdor</th>
+                                <th>Jami tushum</th>
+                                <th>Holati</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be populated here via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings-section" class="glass-panel fade-in" style="display: none; animation-delay: 0.2s;">
+                <h3>Tizim Sozlamalari</h3>
+                <div style="margin-top: 15px; color: var(--text-secondary); line-height: 1.6;">
+                    <p>Ushbu bo'lim ishlab chiqilmoqda...</p>
+                    <p>Tez orada profil, xavfsizlik va ko'rinish sozlamalari qo'shiladi.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
