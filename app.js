@@ -178,8 +178,51 @@ let categoryChartInstance = null;
 
 // Global State
 const storeData = new SalesData();
-storeData.loadDummyData();
 let currentMonthFilter = 'all';
+const API_URL = 'http://127.0.0.1:5000/api/sales';
+let isBackendOnline = false; // Flag to check if backend is online
+
+async function fetchSales() {
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        
+        if (data.error) {
+            console.warn("Baza xatoligi (local serverda): " + data.error);
+            loadFallbackData();
+            return;
+        }
+        
+        storeData.sales = [];
+        data.forEach(item => {
+            const sale = new Sale(
+                item.id,
+                item.productName,
+                item.category,
+                item.price,
+                item.quantity,
+                item.dateStr
+            );
+            storeData.addSale(sale);
+        });
+        
+        isBackendOnline = true; // Connection successful
+        renderDashboard();
+    } catch (error) {
+        console.warn("Local serverga ulanib bo'lmadi, dummy ma'lumotlar yuklanmoqda (Demo Mode):", error);
+        isBackendOnline = false; // Backend is offline/inaccessible
+        loadFallbackData();
+    }
+}
+
+function loadFallbackData() {
+    storeData.sales = [];
+    storeData.loadDummyData();
+    renderDashboard();
+}
 
 function formatCurrency(value) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
@@ -356,7 +399,7 @@ function renderTopProductsTable(topProducts) {
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
-    renderDashboard();
+    fetchSales(); // Fetch from Flask API initially
 
     document.getElementById('refresh-btn').addEventListener('click', () => {
         // Animate button
@@ -364,10 +407,8 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.style.transform = 'scale(0.95)';
         setTimeout(() => btn.style.transform = 'none', 100);
         
-        // Regenerate random data
-        storeData.sales = [];
-        storeData.loadDummyData();
-        renderDashboard();
+        // Refetch from database
+        fetchSales();
     });
 
     // Filter Logic
@@ -379,7 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Add Sale Form Logic
     const addSaleForm = document.getElementById('add-sale-form');
     if (addSaleForm) {
-        addSaleForm.addEventListener('submit', (e) => {
+        addSaleForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const name = document.getElementById('new-name').value;
@@ -396,16 +437,50 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const dateStr = new Date(2023, month, new Date().getDate()).toISOString();
             
-            const newSale = new Sale(id, name, category, price, qty, dateStr);
-            storeData.addSale(newSale);
+            const salePayload = {
+                id: id,
+                productName: name,
+                category: category,
+                price: price,
+                quantity: qty,
+                dateStr: dateStr
+            };
             
-            // Reset form
-            addSaleForm.reset();
+            // If backend is offline/disabled (Demo mode on GitHub Pages), save in-memory locally
+            if (!isBackendOnline) {
+                const newSale = new Sale(id, name, category, price, qty, dateStr);
+                storeData.addSale(newSale);
+                addSaleForm.reset();
+                renderDashboard();
+                alert("Mahsulot muvaffaqiyatli qo'shildi! (Demo/Offline rejimda ma'lumot xotiraga saqlandi va sahifa yangilandi)");
+                return;
+            }
             
-            // Re-render dashboard
-            renderDashboard();
-            
-            alert("Mahsulot muvaffaqiyatli qo'shildi! Asosiy panel va Hisobotlar yangilandi.");
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(salePayload)
+                });
+                
+                if (response.ok) {
+                    // Reset form
+                    addSaleForm.reset();
+                    
+                    // Fetch fresh data
+                    await fetchSales();
+                    
+                    alert("Mahsulot muvaffaqiyatli qo'shildi va Azure SQL bazasiga saqlandi!");
+                } else {
+                    const err = await response.json();
+                    alert("Xatolik yuz berdi: " + (err.error || "Noma'lum xatolik"));
+                }
+            } catch (error) {
+                console.error("Error adding sale:", error);
+                alert("Serverga ulanishda xatolik yuz berdi. Server ishlayotganligini tekshiring!");
+            }
         });
     }
 

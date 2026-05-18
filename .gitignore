@@ -1,0 +1,16 @@
+# Large setup files
+AzureCLI.msi
+
+# Sensitive local credentials
+.env
+
+# Python caches and local environments
+__pycache__/
+*.pyc
+.venv/
+env/
+venv/
+
+# OS specific files
+.DS_Store
+Thumbs.db
